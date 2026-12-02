@@ -31,6 +31,10 @@ AAIProjectCharacter::AAIProjectCharacter()
 	GetCharacterMovement()->JumpZVelocity = 500.f;
 	GetCharacterMovement()->AirControl = 0.35f;
 	GetCharacterMovement()->MaxWalkSpeed = 500.f;
+	// Enable crouching and configure crouched movement.
+	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+	GetCharacterMovement()->SetCrouchedHalfHeight(56.f);
+	GetCharacterMovement()->MaxWalkSpeedCrouched = 200.f;
 	GetCharacterMovement()->MinAnalogWalkSpeed = 20.f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
@@ -65,6 +69,22 @@ void AAIProjectCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &AAIProjectCharacter::Look);
+
+		// Hold to crouch, release to stand up.
+		if (CrouchAction)
+		{
+			EnhancedInputComponent->BindAction(
+				CrouchAction, ETriggerEvent::Started,
+				this, &AAIProjectCharacter::StartCrouching);
+
+			EnhancedInputComponent->BindAction(
+				CrouchAction, ETriggerEvent::Completed,
+				this, &AAIProjectCharacter::StopCrouching);
+
+			EnhancedInputComponent->BindAction(
+				CrouchAction, ETriggerEvent::Canceled,
+				this, &AAIProjectCharacter::StopCrouching);
+		}
 	}
 	else
 	{
@@ -130,4 +150,14 @@ void AAIProjectCharacter::DoJumpEnd()
 {
 	// signal the character to stop jumping
 	StopJumping();
+}
+
+void AAIProjectCharacter::StartCrouching()
+{
+	Crouch();
+}
+
+void AAIProjectCharacter::StopCrouching()
+{
+	UnCrouch();
 }
