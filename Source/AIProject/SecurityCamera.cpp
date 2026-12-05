@@ -1,0 +1,131 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "SecurityCamera.h"
+#include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/ArrowComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/Pawn.h"
+#include "Engine/World.h"
+#include "Engine/Engine.h"
+#include "CollisionQueryParams.h"
+#include "DrawDebugHelpers.h"
+
+// Sets default values
+ASecurityCamera::ASecurityCamera()
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
+
+	CameraBody = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CameraBody"));
+	CameraBody->SetupAttachment(RootComponent);
+
+	ViewDirection = CreateDefaultSubobject<UArrowComponent>(TEXT("ViewDirection"));
+	ViewDirection->SetupAttachment(RootComponent);
+}
+
+// Called when the game starts or when spawned
+void ASecurityCamera::BeginPlay()
+{
+	Super::BeginPlay();
+	
+}
+
+// Called every frame
+void ASecurityCamera::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	bPlayerDetected = CanSeePlayer();
+
+	if (bShowDebug)
+	{
+		FColor DebugColor = bPlayerDetected ? FColor::Red : FColor::Green;
+		float HalfAngle = FMath::DegreesToRadians(ViewAngle * 0.5f);
+
+		DrawDebugCone(
+			GetWorld(),
+			ViewDirection->GetComponentLocation(),
+			ViewDirection->GetForwardVector(),
+			ViewDistance,
+			HalfAngle,
+			HalfAngle,
+			16,
+			DebugColor,
+			false,
+			-1.f,
+			0,
+			1.f
+		);
+
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				static_cast<uint64>(GetUniqueID()),
+				0.1f,
+				DebugColor,
+				bPlayerDetected
+				? TEXT("Camera: PLAYER DETECTED")
+				: TEXT("Camera: No player detected")
+			);
+		}
+	}
+}
+
+bool ASecurityCamera::CanSeePlayer()
+{
+	APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+
+	if (Player == nullptr)
+	{
+		return false;
+	}
+
+	FVector CameraLocation = ViewDirection->GetComponentLocation();
+	FVector PlayerLocation = Player->GetActorLocation();
+	FVector ToPlayer = PlayerLocation - CameraLocation;
+
+	float Distance = ToPlayer.Size();
+
+	// First check the distance.
+	if (Distance > ViewDistance)
+	{
+		return false;
+	}
+
+	if (Distance <= KINDA_SMALL_NUMBER)
+	{
+		return true;
+	}
+
+	// Then check whether the player is inside the viewing angle.
+	FVector PlayerDirection = ToPlayer.GetSafeNormal();
+	FVector CameraForward = ViewDirection->GetForwardVector();
+
+	float Dot = FVector::DotProduct(CameraForward, PlayerDirection);
+	float HalfAngle = FMath::DegreesToRadians(ViewAngle * 0.5f);
+
+	if (Dot < FMath::Cos(HalfAngle))
+	{
+		return false;
+	}
+
+	// Finally check for walls or other obstacles.
+	FHitResult Hit;
+	FCollisionQueryParams QueryParams;
+
+	QueryParams.AddIgnoredActor(this);
+	QueryParams.AddIgnoredActor(Player);
+
+	bool bBlocked = GetWorld()->LineTraceSingleByChannel(
+		Hit,
+		CameraLocation,
+		PlayerLocation,
+		ECC_Visibility,
+		QueryParams
+	);
+
+	return !bBlocked;
+}
