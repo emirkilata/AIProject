@@ -101,11 +101,15 @@ bool ASecurityCamera::CanSeePlayer()
 		return false;
 	}
 
-	FVector CameraLocation = ViewDirection->GetComponentLocation();
-	FVector PlayerLocation = Player->GetActorLocation();
-	FVector ToPlayer = PlayerLocation - CameraLocation;
+	return CanSeePoint(Player->GetActorLocation());
+}
 
-	float Distance = ToPlayer.Size();
+bool ASecurityCamera::CanSeePoint(FVector PointLocation)
+{
+	FVector CameraLocation = ViewDirection->GetComponentLocation();
+	FVector ToPoint = PointLocation - CameraLocation;
+
+	float Distance = ToPoint.Size();
 
 	// check distance
 	if (Distance > ViewDistance)
@@ -118,11 +122,11 @@ bool ASecurityCamera::CanSeePlayer()
 		return true;
 	}
 
-	// check camera angle
-	FVector PlayerDirection = ToPlayer.GetSafeNormal();
+	// check angle
+	FVector PointDirection = ToPoint.GetSafeNormal();
 	FVector CameraForward = ViewDirection->GetForwardVector();
 
-	float Dot = FVector::DotProduct(CameraForward, PlayerDirection);
+	float Dot = FVector::DotProduct(CameraForward, PointDirection);
 	float HalfAngle = FMath::DegreesToRadians(ViewAngle * 0.5f);
 
 	if (Dot < FMath::Cos(HalfAngle))
@@ -130,17 +134,23 @@ bool ASecurityCamera::CanSeePlayer()
 		return false;
 	}
 
-	// check if anything is blocking the view
+	// check for obstacles
 	FHitResult Hit;
 	FCollisionQueryParams QueryParams;
 
 	QueryParams.AddIgnoredActor(this);
-	QueryParams.AddIgnoredActor(Player);
+
+	APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+
+	if (Player != nullptr)
+	{
+		QueryParams.AddIgnoredActor(Player);
+	}
 
 	bool bBlocked = GetWorld()->LineTraceSingleByChannel(
 		Hit,
 		CameraLocation,
-		PlayerLocation,
+		PointLocation,
 		ECC_Visibility,
 		QueryParams
 	);

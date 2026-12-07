@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "DrawDebugHelpers.h"
 #include "RouteSaveGame.h"
+#include "SecurityCamera.h"
 
 // Sets default values
 ARouteRecorder::ARouteRecorder()
@@ -24,7 +25,7 @@ void ARouteRecorder::BeginPlay()
 	Super::BeginPlay();
 
 	LoadRoute();
-
+	EvaluatePreviousRoute();
 	RecordingStartTime = GetWorld()->GetTimeSeconds();
 	RecordPosition();
 }
@@ -151,9 +152,10 @@ void ARouteRecorder::LoadRoute()
 void ARouteRecorder::EndPlay(
 	const EEndPlayReason::Type EndPlayReason)
 {
-	if (EndPlayReason == EEndPlayReason::EndPlayInEditor ||
-		EndPlayReason == EEndPlayReason::LevelTransition ||
-		EndPlayReason == EEndPlayReason::Quit)
+	if (bAutoSaveRoute &&
+		(EndPlayReason == EEndPlayReason::EndPlayInEditor ||
+			EndPlayReason == EEndPlayReason::LevelTransition ||
+			EndPlayReason == EEndPlayReason::Quit))
 	{
 		SaveRoute();
 	}
@@ -161,3 +163,62 @@ void ARouteRecorder::EndPlay(
 	Super::EndPlay(EndPlayReason);
 }
 
+void ARouteRecorder::EvaluatePreviousRoute()
+{
+	VisibleRoutePoints = 0;
+	RouteCoverage = 0.f;
+	bHasEvaluation = false;
+
+	if (PreviousRoute.Num() == 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No previous route to check."));
+		return;
+	}
+
+	TArray<AActor*> Cameras;
+	UGameplayStatics::GetAllActorsOfClass(
+		this, ASecurityCamera::StaticClass(), Cameras
+	);
+
+	if (Cameras.Num() == 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No cameras found."));
+		return;
+	}
+
+	// check each point
+	for (int32 PointIndex = 0; PointIndex < PreviousRoute.Num(); PointIndex++)
+	{
+		bool bVisible = false;
+
+		for (int32 CameraIndex = 0; CameraIndex < Cameras.Num(); CameraIndex++)
+		{
+			ASecurityCamera* Camera =
+				Cast<ASecurityCamera>(Cameras[CameraIndex]);
+
+			if (Camera != nullptr)
+			{
+				if (Camera->CanSeePoint(PreviousRoute[PointIndex].Location))
+				{
+					bVisible = true;
+					break;
+				}
+			}
+		}
+
+		if (bVisible)
+		{
+			VisibleRoutePoints++;
+		}
+	}
+
+	RouteCoverage = 100.f * VisibleRoutePoints / PreviousRoute.Num();
+	bHasEvaluation = true;
+
+	UE_LOG(LogTemp, Display,
+		TEXT("Previous route: %d/%d points visible (%.1f%%)."),
+		VisibleRoutePoints,
+		PreviousRoute.Num(),
+		RouteCoverage
+	);
+}

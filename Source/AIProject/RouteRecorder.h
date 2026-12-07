@@ -45,10 +45,22 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Route")
 	TArray<FRoutePoint> PreviousRoute;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Evaluation")
+	int32 VisibleRoutePoints = 0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Evaluation")
+	float RouteCoverage = 0.f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Evaluation")
+	bool bHasEvaluation = false;
+
 	FString SaveSlotName = TEXT("LastPlayerRoute");
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
 	bool bShowRoute = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
+	bool bAutoSaveRoute = true;
 
 	float TimeSinceLastSample = 0.f;
 	float RecordingStartTime = 0.f;
@@ -63,5 +75,8 @@ public:
 	void SaveRoute();
 
 	void LoadRoute();
+
+	UFUNCTION(BlueprintCallable, Category = "Evaluation")
+	void EvaluatePreviousRoute();
 
 };
