@@ -42,7 +42,16 @@ void ASecurityCamera::Tick(float DeltaTime)
 
 	if (bShowDebug)
 	{
-		FColor DebugColor = bPlayerDetected ? FColor::Red : FColor::Green;
+		FColor DebugColor;
+
+		if (bPlayerDetected)
+		{
+			DebugColor = FColor::Red;
+		}
+		else
+		{
+			DebugColor = FColor::Green;
+		}
 		float HalfAngle = FMath::DegreesToRadians(ViewAngle * 0.5f);
 
 		DrawDebugCone(
@@ -62,13 +71,22 @@ void ASecurityCamera::Tick(float DeltaTime)
 
 		if (GEngine)
 		{
+			FString Message;
+
+			if (bPlayerDetected)
+			{
+				Message = TEXT("Camera: PLAYER DETECTED");
+			}
+			else
+			{
+				Message = TEXT("Camera: No player detected");
+			}
+
 			GEngine->AddOnScreenDebugMessage(
 				static_cast<uint64>(GetUniqueID()),
 				0.1f,
 				DebugColor,
-				bPlayerDetected
-				? TEXT("Camera: PLAYER DETECTED")
-				: TEXT("Camera: No player detected")
+				Message
 			);
 		}
 	}
@@ -89,7 +107,7 @@ bool ASecurityCamera::CanSeePlayer()
 
 	float Distance = ToPlayer.Size();
 
-	// First check the distance.
+	// check distance
 	if (Distance > ViewDistance)
 	{
 		return false;
@@ -100,7 +118,7 @@ bool ASecurityCamera::CanSeePlayer()
 		return true;
 	}
 
-	// Then check whether the player is inside the viewing angle.
+	// check camera angle
 	FVector PlayerDirection = ToPlayer.GetSafeNormal();
 	FVector CameraForward = ViewDirection->GetForwardVector();
 
@@ -112,7 +130,7 @@ bool ASecurityCamera::CanSeePlayer()
 		return false;
 	}
 
-	// Finally check for walls or other obstacles.
+	// check if anything is blocking the view
 	FHitResult Hit;
 	FCollisionQueryParams QueryParams;
 

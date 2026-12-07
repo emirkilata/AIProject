@@ -30,15 +30,22 @@ public:
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	// Time between position samples, in seconds.
+	// time between samples
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route",
 		meta = (ClampMin = "0.05"))
 	float SampleInterval = 0.25f;
 
-	// Recorded positions and times.
+	// points from this turn
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Route")
 	TArray<FRoutePoint> RoutePoints;
+
+	// route from lats run
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Route")
+	TArray<FRoutePoint> PreviousRoute;
+
+	FString SaveSlotName = TEXT("LastPlayerRoute");
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
 	bool bShowRoute = true;
@@ -51,5 +58,10 @@ protected:
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
+
+	UFUNCTION(BlueprintCallable, Category = "Route")
+	void SaveRoute();
+
+	void LoadRoute();
 
 };

@@ -7,6 +7,7 @@
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
 #include "DrawDebugHelpers.h"
+#include "RouteSaveGame.h"
 
 // Sets default values
 ARouteRecorder::ARouteRecorder()
@@ -21,6 +22,8 @@ ARouteRecorder::ARouteRecorder()
 void ARouteRecorder::BeginPlay()
 {
 	Super::BeginPlay();
+
+	LoadRoute();
 
 	RecordingStartTime = GetWorld()->GetTimeSeconds();
 	RecordPosition();
@@ -83,5 +86,78 @@ void ARouteRecorder::RecordPosition()
 			);
 		}
 	}
+}
+
+void ARouteRecorder::SaveRoute()
+{
+	// need at least 2 points to save
+	if (RoutePoints.Num() < 2)
+	{
+		return;
+	}
+
+	URouteSaveGame* SaveData = Cast<URouteSaveGame>(
+		UGameplayStatics::CreateSaveGameObject(
+			URouteSaveGame::StaticClass())
+	);
+
+	if (SaveData == nullptr)
+	{
+		return;
+	}
+
+	SaveData->SavedRoutePoints = RoutePoints;
+
+	bool bSaved = UGameplayStatics::SaveGameToSlot(
+		SaveData, SaveSlotName, 0
+	);
+
+	if (bSaved)
+	{
+		UE_LOG(LogTemp, Display,
+			TEXT("Saved route: %d points."), RoutePoints.Num());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("Route could not be saved."));
+	}
+}
+
+void ARouteRecorder::LoadRoute()
+{
+	PreviousRoute.Empty();
+
+	if (!UGameplayStatics::DoesSaveGameExist(SaveSlotName, 0))
+	{
+		return;
+	}
+
+	URouteSaveGame* SaveData = Cast<URouteSaveGame>(
+		UGameplayStatics::LoadGameFromSlot(SaveSlotName, 0)
+	);
+
+	if (SaveData == nullptr)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Route could not be loaded."));
+		return;
+	}
+
+	PreviousRoute = SaveData->SavedRoutePoints;
+
+	UE_LOG(LogTemp, Display,
+		TEXT("Loaded route: %d points."), PreviousRoute.Num());
+}
+
+void ARouteRecorder::EndPlay(
+	const EEndPlayReason::Type EndPlayReason)
+{
+	if (EndPlayReason == EEndPlayReason::EndPlayInEditor ||
+		EndPlayReason == EEndPlayReason::LevelTransition ||
+		EndPlayReason == EEndPlayReason::Quit)
+	{
+		SaveRoute();
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
