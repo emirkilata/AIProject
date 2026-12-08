@@ -168,19 +168,19 @@ void ACameraOptimizer::CreateCameras()
 
 	RandomStream.Initialize(RandomSeed);
 
-	CurrentLayout = CreateRandomLayout();
-	ApplyLayout(CurrentLayout);
-
-	ARouteRecorder* Recorder = Cast<ARouteRecorder>(
+	Recorder = Cast<ARouteRecorder>(
 		UGameplayStatics::GetActorOfClass(
 			this, ARouteRecorder::StaticClass()
 		)
 	);
 
-	if (Recorder != nullptr)
+	if (Recorder == nullptr)
 	{
-		Recorder->EvaluatePreviousRoute();
+		UE_LOG(LogTemp, Error, TEXT("No RouteRecorder found."));
+		return;
 	}
+
+	CreateInitialPopulation();
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -233,4 +233,68 @@ void ACameraOptimizer::ApplyLayout(const FCameraLayout& Layout)
 			Layout.YawSteps[i]
 		);
 	}
+}
+
+float ACameraOptimizer::EvaluateLayout(const FCameraLayout& Layout)
+{
+	if (Recorder == nullptr)
+	{
+		return -1.f;
+	}
+
+	ApplyLayout(Layout);
+	Recorder->EvaluatePreviousRoute();
+
+	return Recorder->GetRouteCoverage();
+}
+
+void ACameraOptimizer::CreateInitialPopulation()
+{
+	Population.Empty();
+	BestLayout = FCameraLayout();
+
+	if (PopulationSize < 2)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("Population size must be at least 2."));
+		return;
+	}
+
+	// try some layouts
+	for (int32 i = 0; i < PopulationSize; i++)
+	{
+		FCameraLayout Layout = CreateRandomLayout();
+		Layout.Fitness = EvaluateLayout(Layout);
+
+		if (Layout.Fitness < 0.f)
+		{
+			UE_LOG(LogTemp, Error,
+				TEXT("Starting population could not be evaluated."));
+			Population.Empty();
+			return;
+		}
+
+		Population.Add(Layout);
+
+		if (Layout.Fitness > BestLayout.Fitness)
+		{
+			BestLayout = Layout;
+		}
+
+		UE_LOG(LogTemp, Display,
+			TEXT("Layout %d: %.1f%%"),
+			i + 1,
+			Layout.Fitness
+		);
+	}
+
+	// show the best one
+	CurrentLayout = BestLayout;
+	ApplyLayout(CurrentLayout);
+	Recorder->EvaluatePreviousRoute();
+
+	UE_LOG(LogTemp, Display,
+		TEXT("Best starting layout: %.1f%%"),
+		BestLayout.Fitness
+	);
 }

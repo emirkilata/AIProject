@@ -221,3 +221,13 @@ void ARouteRecorder::EvaluatePreviousRoute()
 		RouteCoverage
 	);
 }
+
+float ARouteRecorder::GetRouteCoverage() const
+{
+	if (!bHasEvaluation)
+	{
+		return -1.f;
+	}
+
+	return RouteCoverage;
+}

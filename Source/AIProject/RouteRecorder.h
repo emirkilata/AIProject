@@ -79,4 +79,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evaluation")
 	void EvaluatePreviousRoute();
 
+	float GetRouteCoverage() const;
+
 };

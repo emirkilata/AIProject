@@ -8,8 +8,8 @@
 #include "CameraOptimizer.generated.h"
 
 class ACameraMountPoint;
-
 class ASecurityCamera;
+class ARouteRecorder;
 
 USTRUCT(BlueprintType)
 struct FCameraLayout
@@ -21,6 +21,9 @@ struct FCameraLayout
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Layout")
 	TArray<int32> YawSteps;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Layout")
+	float Fitness = -1.f;
 };
 
 UCLASS()
@@ -58,6 +61,23 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	FCameraLayout CurrentLayout;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
+		meta = (ClampMin = "2"))
+	int32 PopulationSize = 20;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	TArray<FCameraLayout> Population;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	FCameraLayout BestLayout;
+
+	UPROPERTY()
+	ARouteRecorder* Recorder = nullptr;
+
+	void CreateInitialPopulation();
+
+	float EvaluateLayout(const FCameraLayout& Layout);
 
 	FRandomStream RandomStream;
 
