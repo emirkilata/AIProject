@@ -181,6 +181,7 @@ void ACameraOptimizer::CreateCameras()
 	}
 
 	CreateInitialPopulation();
+	RunOptimization();
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -295,6 +296,199 @@ void ACameraOptimizer::CreateInitialPopulation()
 
 	UE_LOG(LogTemp, Display,
 		TEXT("Best starting layout: %.1f%%"),
+		BestLayout.Fitness
+	);
+}
+
+FCameraLayout ACameraOptimizer::SelectParent()
+{
+	int32 BestIndex = RandomStream.RandRange(
+		0, Population.Num() - 1
+	);
+
+	// compare with two more
+	for (int32 i = 0; i < 2; i++)
+	{
+		int32 Pick = RandomStream.RandRange(
+			0, Population.Num() - 1
+		);
+
+		if (Population[Pick].Fitness > Population[BestIndex].Fitness)
+		{
+			BestIndex = Pick;
+		}
+	}
+
+	return Population[BestIndex];
+}
+
+FCameraLayout ACameraOptimizer::Crossover(
+	const FCameraLayout& ParentA,
+	const FCameraLayout& ParentB)
+{
+	FCameraLayout Child;
+
+	for (int32 i = 0; i < CameraCount; i++)
+	{
+		int32 PointIndex = ParentA.MountIndices[i];
+		int32 YawStep = ParentA.YawSteps[i];
+
+		if (RandomStream.RandRange(0, 1) == 1)
+		{
+			PointIndex = ParentB.MountIndices[i];
+			YawStep = ParentB.YawSteps[i];
+		}
+
+		// fix repeated points
+		if (Child.MountIndices.Contains(PointIndex))
+		{
+			TArray<int32> AvailablePoints;
+
+			for (int32 j = 0; j < MountPoints.Num(); j++)
+			{
+				if (!Child.MountIndices.Contains(j))
+				{
+					AvailablePoints.Add(j);
+				}
+			}
+
+			int32 Pick = RandomStream.RandRange(
+				0, AvailablePoints.Num() - 1
+			);
+
+			PointIndex = AvailablePoints[Pick];
+		}
+
+		Child.MountIndices.Add(PointIndex);
+		Child.YawSteps.Add(YawStep);
+	}
+
+	return Child;
+}
+
+void ACameraOptimizer::Mutate(FCameraLayout& Layout)
+{
+	for (int32 i = 0; i < Layout.MountIndices.Num(); i++)
+	{
+		// change a point
+		if (RandomStream.FRand() < MutationRate)
+		{
+			TArray<int32> AvailablePoints;
+
+			for (int32 j = 0; j < MountPoints.Num(); j++)
+			{
+				if (!Layout.MountIndices.Contains(j))
+				{
+					AvailablePoints.Add(j);
+				}
+			}
+
+			if (AvailablePoints.Num() > 0)
+			{
+				int32 Pick = RandomStream.RandRange(
+					0, AvailablePoints.Num() - 1
+				);
+
+				Layout.MountIndices[i] = AvailablePoints[Pick];
+			}
+		}
+
+		// change the direction
+		if (RandomStream.FRand() < MutationRate)
+		{
+			TArray<int32> OtherSteps;
+
+			for (int32 Step = -1; Step <= 1; Step++)
+			{
+				if (Step != Layout.YawSteps[i])
+				{
+					OtherSteps.Add(Step);
+				}
+			}
+
+			int32 Pick = RandomStream.RandRange(
+				0, OtherSteps.Num() - 1
+			);
+
+			Layout.YawSteps[i] = OtherSteps[Pick];
+		}
+	}
+
+	Layout.Fitness = -1.f;
+}
+
+void ACameraOptimizer::RunOptimization()
+{
+	if (Population.Num() != PopulationSize || BestLayout.Fitness < 0.f)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("A valid starting population is needed."));
+		return;
+	}
+
+	if (GenerationCount < 0 || MutationRate < 0.f || MutationRate > 1.f)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("Check generation count and mutation rate."));
+		return;
+	}
+
+	CurrentGeneration = 0;
+	InitialBestFitness = BestLayout.Fitness;
+
+	BestFitnessHistory.Empty();
+	BestFitnessHistory.Add(BestLayout.Fitness);
+
+	for (int32 Generation = 1; Generation <= GenerationCount; Generation++)
+	{
+		TArray<FCameraLayout> NewPopulation;
+
+		// keep the best one
+		NewPopulation.Add(BestLayout);
+
+		while (NewPopulation.Num() < PopulationSize)
+		{
+			FCameraLayout ParentA = SelectParent();
+			FCameraLayout ParentB = SelectParent();
+
+			FCameraLayout Child = Crossover(ParentA, ParentB);
+			Mutate(Child);
+
+			Child.Fitness = EvaluateLayout(Child);
+
+			if (Child.Fitness < 0.f)
+			{
+				UE_LOG(LogTemp, Error,
+					TEXT("A new layout could not be evaluated."));
+				return;
+			}
+
+			NewPopulation.Add(Child);
+
+			if (Child.Fitness > BestLayout.Fitness)
+			{
+				BestLayout = Child;
+			}
+		}
+
+		Population = NewPopulation;
+		CurrentGeneration = Generation;
+		BestFitnessHistory.Add(BestLayout.Fitness);
+
+		UE_LOG(LogTemp, Display,
+			TEXT("Generation %d: best %.1f%%"),
+			CurrentGeneration,
+			BestLayout.Fitness
+		);
+	}
+
+	CurrentLayout = BestLayout;
+	ApplyLayout(CurrentLayout);
+	Recorder->EvaluatePreviousRoute();
+
+	UE_LOG(LogTemp, Display,
+		TEXT("Finished optimization: %.1f%% -> %.1f%%"),
+		InitialBestFitness,
 		BestLayout.Fitness
 	);
 }

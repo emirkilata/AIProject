@@ -75,6 +75,34 @@ protected:
 	UPROPERTY()
 	ARouteRecorder* Recorder = nullptr;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
+		meta = (ClampMin = "0"))
+	int32 GenerationCount = 20;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
+		meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MutationRate = 0.15f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	int32 CurrentGeneration = 0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	float InitialBestFitness = -1.f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	TArray<float> BestFitnessHistory;
+
+	FCameraLayout SelectParent();
+
+	FCameraLayout Crossover(
+		const FCameraLayout& ParentA,
+		const FCameraLayout& ParentB
+	);
+
+	void Mutate(FCameraLayout& Layout);
+
+	void RunOptimization();
+
 	void CreateInitialPopulation();
 
 	float EvaluateLayout(const FCameraLayout& Layout);
