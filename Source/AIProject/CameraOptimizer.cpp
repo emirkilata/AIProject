@@ -5,6 +5,10 @@
 #include "CameraMountPoint.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/SceneComponent.h"
+#include "SecurityCamera.h"
+#include "RouteRecorder.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 // Sets default values
 ACameraOptimizer::ACameraOptimizer()
@@ -29,6 +33,11 @@ void ACameraOptimizer::BeginPlay()
 			TEXT("Found %d mount points. Ready for %d cameras."),
 			MountPoints.Num(),
 			CameraCount
+		);
+
+		// let the route load first
+		GetWorld()->GetTimerManager().SetTimerForNextTick(
+			this, &ACameraOptimizer::CreateCameras
 		);
 	}
 }
@@ -108,3 +117,120 @@ bool ACameraOptimizer::CollectMountPoints()
 	return true;
 }
 
+void ACameraOptimizer::CreateCameras()
+{
+	if (CameraClass == nullptr)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("Choose a CameraClass on CameraOptimizer."));
+		return;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = this;
+	SpawnParams.SpawnCollisionHandlingOverride =
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	// use the first points for now
+	for (int32 i = 0; i < CameraCount; i++)
+	{
+		FVector Location = MountPoints[i]->GetActorLocation();
+		FRotator Rotation = MountPoints[i]->GetActorRotation();
+
+		ASecurityCamera* NewCamera =
+			GetWorld()->SpawnActor<ASecurityCamera>(
+				CameraClass,
+				Location,
+				Rotation,
+				SpawnParams
+			);
+
+		if (NewCamera == nullptr)
+		{
+			UE_LOG(LogTemp, Error,
+				TEXT("Camera %d could not be created."), i);
+
+			// remove the others if one fails
+			for (int32 j = 0; j < SpawnedCameras.Num(); j++)
+			{
+				SpawnedCameras[j]->Destroy();
+			}
+
+			SpawnedCameras.Empty();
+			return;
+		}
+
+		SpawnedCameras.Add(NewCamera);
+	}
+
+	UE_LOG(LogTemp, Display,
+		TEXT("Created %d cameras."), SpawnedCameras.Num());
+
+	RandomStream.Initialize(RandomSeed);
+
+	CurrentLayout = CreateRandomLayout();
+	ApplyLayout(CurrentLayout);
+
+	ARouteRecorder* Recorder = Cast<ARouteRecorder>(
+		UGameplayStatics::GetActorOfClass(
+			this, ARouteRecorder::StaticClass()
+		)
+	);
+
+	if (Recorder != nullptr)
+	{
+		Recorder->EvaluatePreviousRoute();
+	}
+}
+
+FCameraLayout ACameraOptimizer::CreateRandomLayout()
+{
+	FCameraLayout Layout;
+	TArray<int32> AvailablePoints;
+
+	for (int32 i = 0; i < MountPoints.Num(); i++)
+	{
+		AvailablePoints.Add(i);
+	}
+
+	for (int32 i = 0; i < CameraCount; i++)
+	{
+		int32 Pick = RandomStream.RandRange(
+			0, AvailablePoints.Num() - 1
+		);
+
+		Layout.MountIndices.Add(AvailablePoints[Pick]);
+
+		// don't use the same point twice
+		AvailablePoints.RemoveAt(Pick);
+
+		int32 YawStep = RandomStream.RandRange(-1, 1);
+		Layout.YawSteps.Add(YawStep);
+	}
+
+	return Layout;
+}
+
+void ACameraOptimizer::ApplyLayout(const FCameraLayout& Layout)
+{
+	for (int32 i = 0; i < SpawnedCameras.Num(); i++)
+	{
+		int32 PointIndex = Layout.MountIndices[i];
+		ACameraMountPoint* Point = MountPoints[PointIndex];
+
+		FRotator Rotation = Point->GetActorRotation();
+		Rotation.Yaw += Layout.YawSteps[i] * 45.f;
+
+		SpawnedCameras[i]->SetActorLocationAndRotation(
+			Point->GetActorLocation(),
+			Rotation
+		);
+
+		UE_LOG(LogTemp, Display,
+			TEXT("Camera %d: MountID %d, yaw step %d"),
+			i,
+			Point->MountID,
+			Layout.YawSteps[i]
+		);
+	}
+}

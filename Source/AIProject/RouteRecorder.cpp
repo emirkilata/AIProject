@@ -25,7 +25,6 @@ void ARouteRecorder::BeginPlay()
 	Super::BeginPlay();
 
 	LoadRoute();
-	EvaluatePreviousRoute();
 	RecordingStartTime = GetWorld()->GetTimeSeconds();
 	RecordPosition();
 }

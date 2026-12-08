@@ -4,9 +4,24 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Math/RandomStream.h"
 #include "CameraOptimizer.generated.h"
 
 class ACameraMountPoint;
+
+class ASecurityCamera;
+
+USTRUCT(BlueprintType)
+struct FCameraLayout
+{
+	GENERATED_BODY()
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Layout")
+	TArray<int32> MountIndices;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Layout")
+	TArray<int32> YawSteps;
+};
 
 UCLASS()
 class AIPROJECT_API ACameraOptimizer : public AActor
@@ -31,6 +46,26 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	bool bMountPointsReady = false;
+
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Optimizer")
+	TSubclassOf<ASecurityCamera> CameraClass;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	TArray<ASecurityCamera*> SpawnedCameras;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer")
+	int32 RandomSeed = 12345;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	FCameraLayout CurrentLayout;
+
+	FRandomStream RandomStream;
+
+	FCameraLayout CreateRandomLayout();
+
+	void ApplyLayout(const FCameraLayout& Layout);
+
+	void CreateCameras();
 
 	bool CollectMountPoints();
 
