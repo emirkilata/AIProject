@@ -54,6 +54,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Evaluation")
 	bool bHasEvaluation = false;
 
+	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Route")
 	FString SaveSlotName = TEXT("LastPlayerRoute");
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
