@@ -73,7 +73,7 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Route")
-	void SaveRoute();
+	bool SaveRoute();
 
 	void LoadRoute();
 

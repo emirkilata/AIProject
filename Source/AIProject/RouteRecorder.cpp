@@ -88,12 +88,13 @@ void ARouteRecorder::RecordPosition()
 	}
 }
 
-void ARouteRecorder::SaveRoute()
+bool ARouteRecorder::SaveRoute()
 {
-	// need at least 2 points to save
 	if (RoutePoints.Num() < 2)
 	{
-		return;
+		UE_LOG(LogTemp, Warning,
+			TEXT("Not enough route points to save."));
+		return false;
 	}
 
 	URouteSaveGame* SaveData = Cast<URouteSaveGame>(
@@ -103,7 +104,7 @@ void ARouteRecorder::SaveRoute()
 
 	if (SaveData == nullptr)
 	{
-		return;
+		return false;
 	}
 
 	SaveData->SavedRoutePoints = RoutePoints;
@@ -119,8 +120,11 @@ void ARouteRecorder::SaveRoute()
 	}
 	else
 	{
-		UE_LOG(LogTemp, Error, TEXT("Route could not be saved."));
+		UE_LOG(LogTemp, Error,
+			TEXT("Route could not be saved."));
 	}
+
+	return bSaved;
 }
 
 void ARouteRecorder::LoadRoute()

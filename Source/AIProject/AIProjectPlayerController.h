@@ -8,6 +8,7 @@
 
 class UInputMappingContext;
 class UUserWidget;
+class UInputAction;
 
 /**
  *  Basic PlayerController class for a third person game
@@ -39,6 +40,13 @@ protected:
 	/** If true, the player will use UMG touch controls even if not playing on mobile platforms */
 	UPROPERTY(EditAnywhere, Config, Category = "Input|Touch Controls")
 	bool bForceTouchControls = false;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	UInputAction* NextRoundAction = nullptr;
+
+	bool bStartingNextRound = false;
+
+	void StartNextRound();
 
 	/** Gameplay initialization */
 	virtual void BeginPlay() override;
