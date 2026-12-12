@@ -121,4 +121,14 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
+	float GetInitialBestFitness() const
+	{
+		return InitialBestFitness;
+	}
+
+	float GetBestFitness() const
+	{
+		return BestLayout.Fitness;
+	}
+
 };

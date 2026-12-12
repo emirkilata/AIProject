@@ -52,8 +52,21 @@ void ARouteRecorder::RecordPosition()
 		return;
 	}
 
+	FVector CurrentLocation = Player->GetActorLocation();
+
+	if (RoutePoints.Num() > 0)
+	{
+		FVector LastLocation = RoutePoints.Last().Location;
+		float Distance = FVector::Dist(CurrentLocation, LastLocation);
+
+		if (Distance < 5.f)
+		{
+			return;
+		}
+	}
+
 	FRoutePoint NewPoint;
-	NewPoint.Location = Player->GetActorLocation();
+	NewPoint.Location = CurrentLocation;
 	NewPoint.Time = GetWorld()->GetTimeSeconds() - RecordingStartTime;
 
 	RoutePoints.Add(NewPoint);

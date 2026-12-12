@@ -84,4 +84,19 @@ public:
 
 	bool HasPreviousRoute() const;
 
+	int32 GetRecordedPointCount() const
+	{
+		return RoutePoints.Num();
+	}
+
+	int32 GetPreviousPointCount() const
+	{
+		return PreviousRoute.Num();
+	}
+
+	int32 GetVisiblePointCount() const
+	{
+		return VisibleRoutePoints;
+	}
+
 };
