@@ -82,4 +82,6 @@ public:
 
 	float GetRouteCoverage() const;
 
+	bool HasPreviousRoute() const;
+
 };

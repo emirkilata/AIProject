@@ -180,6 +180,16 @@ void ACameraOptimizer::CreateCameras()
 		return;
 	}
 
+	if (!Recorder->HasPreviousRoute())
+	{
+		CurrentLayout = CreateRandomLayout();
+		ApplyLayout(CurrentLayout);
+
+		UE_LOG(LogTemp, Display,
+			TEXT("No saved route. Starting with random cameras."));
+		return;
+	}
+
 	CreateInitialPopulation();
 	RunOptimization();
 }

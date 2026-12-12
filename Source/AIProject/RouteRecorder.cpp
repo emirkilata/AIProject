@@ -235,3 +235,8 @@ float ARouteRecorder::GetRouteCoverage() const
 
 	return RouteCoverage;
 }
+
+bool ARouteRecorder::HasPreviousRoute() const
+{
+	return PreviousRoute.Num() >= 2;
+}
