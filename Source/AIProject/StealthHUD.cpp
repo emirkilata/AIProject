@@ -73,6 +73,13 @@ void AStealthHUD::DrawHUD()
                     BestFitness
                 ));
 
+                float CoverageImprovement = BestFitness - InitialFitness;
+
+                Lines.Add(FString::Printf(
+                    TEXT("Coverage improvement: %+.1f pp"),
+                    CoverageImprovement
+                ));
+
                 Lines.Add(FString::Printf(
                     TEXT("Visible samples: %d / %d"),
                     Recorder->GetVisiblePointCount(),
