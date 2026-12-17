@@ -11,6 +11,14 @@ class ACameraMountPoint;
 class ASecurityCamera;
 class ARouteRecorder;
 
+UENUM(BlueprintType)
+enum class ECrossoverMethod : uint8
+{
+	Uniform UMETA(DisplayName = "Uniform"),
+	SinglePoint UMETA(DisplayName = "Single Point"),
+	UniformThenSinglePoint UMETA(DisplayName = "Uniform Then Single Point")
+};
+
 USTRUCT(BlueprintType)
 struct FCameraLayout
 {
@@ -59,6 +67,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer")
 	int32 RandomSeed = 12345;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer")
+	ECrossoverMethod CrossoverMethod = ECrossoverMethod::Uniform;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	FCameraLayout CurrentLayout;
 
@@ -97,6 +108,12 @@ protected:
 	FCameraLayout Crossover(
 		const FCameraLayout& ParentA,
 		const FCameraLayout& ParentB
+	);
+
+	FCameraLayout CrossoverOnce(
+		const FCameraLayout& ParentA,
+		const FCameraLayout& ParentB,
+		ECrossoverMethod Method
 	);
 
 	void Mutate(FCameraLayout& Layout);

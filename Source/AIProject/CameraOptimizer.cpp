@@ -336,14 +336,59 @@ FCameraLayout ACameraOptimizer::Crossover(
 	const FCameraLayout& ParentA,
 	const FCameraLayout& ParentB)
 {
+	if (CrossoverMethod != ECrossoverMethod::UniformThenSinglePoint)
+	{
+		return CrossoverOnce(ParentA, ParentB, CrossoverMethod);
+	}
+
+	FCameraLayout FirstChild = CrossoverOnce(
+		ParentA, ParentB, ECrossoverMethod::Uniform);
+
+	if (CameraCount < 2)
+	{
+		return FirstChild;
+	}
+
+	if (RandomStream.RandRange(0, 1) == 0)
+	{
+		return CrossoverOnce(FirstChild, ParentA, ECrossoverMethod::SinglePoint);
+	}
+
+	return CrossoverOnce(FirstChild, ParentB, ECrossoverMethod::SinglePoint);
+}
+
+FCameraLayout ACameraOptimizer::CrossoverOnce(
+	const FCameraLayout& ParentA,
+	const FCameraLayout& ParentB,
+	ECrossoverMethod Method)
+{
 	FCameraLayout Child;
+
+	int32 SplitIndex = 0;
+	bool bUseSinglePoint = Method == ECrossoverMethod::SinglePoint && CameraCount > 1;
+
+	if (bUseSinglePoint)
+	{
+		SplitIndex = RandomStream.RandRange(1, CameraCount - 1);
+	}
 
 	for (int32 i = 0; i < CameraCount; i++)
 	{
 		int32 PointIndex = ParentA.MountIndices[i];
 		int32 YawStep = ParentA.YawSteps[i];
 
-		if (RandomStream.RandRange(0, 1) == 1)
+		bool bUseParentB;
+
+		if (bUseSinglePoint)
+		{
+			bUseParentB = i >= SplitIndex;
+		}
+		else
+		{
+			bUseParentB = RandomStream.RandRange(0, 1) == 1;
+		}
+
+		if (bUseParentB)
 		{
 			PointIndex = ParentB.MountIndices[i];
 			YawStep = ParentB.YawSteps[i];
