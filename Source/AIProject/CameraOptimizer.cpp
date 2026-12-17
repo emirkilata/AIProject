@@ -9,6 +9,7 @@
 #include "RouteRecorder.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "HAL/PlatformTime.h"
 
 // Sets default values
 ACameraOptimizer::ACameraOptimizer()
@@ -119,6 +120,9 @@ bool ACameraOptimizer::CollectMountPoints()
 
 void ACameraOptimizer::CreateCameras()
 {
+	ExactEvaluationCount = 0;
+	OptimizationTimeMs = 0.0;
+
 	if (CameraClass == nullptr)
 	{
 		UE_LOG(LogTemp, Error,
@@ -190,8 +194,12 @@ void ACameraOptimizer::CreateCameras()
 		return;
 	}
 
+	const double StartTime = FPlatformTime::Seconds();
+
 	CreateInitialPopulation();
 	RunOptimization();
+
+	OptimizationTimeMs = (FPlatformTime::Seconds() - StartTime) * 1000.0;
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -256,7 +264,14 @@ float ACameraOptimizer::EvaluateLayout(const FCameraLayout& Layout)
 	ApplyLayout(Layout);
 	Recorder->EvaluatePreviousRoute();
 
-	return Recorder->GetRouteCoverage();
+	float Coverage = Recorder->GetRouteCoverage();
+
+	if (Coverage >= 0.f)
+	{
+		ExactEvaluationCount++;
+	}
+
+	return Coverage;
 }
 
 void ACameraOptimizer::CreateInitialPopulation()

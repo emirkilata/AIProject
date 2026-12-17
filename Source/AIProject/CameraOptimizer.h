@@ -98,6 +98,12 @@ protected:
 	int32 CurrentGeneration = 0;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	int32 ExactEvaluationCount = 0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
+	double OptimizationTimeMs = 0.0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	float InitialBestFitness = -1.f;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
