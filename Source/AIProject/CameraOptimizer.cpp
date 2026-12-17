@@ -10,6 +10,9 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "HAL/PlatformTime.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 // Sets default values
 ACameraOptimizer::ACameraOptimizer()
@@ -197,9 +200,14 @@ void ACameraOptimizer::CreateCameras()
 	const double StartTime = FPlatformTime::Seconds();
 
 	CreateInitialPopulation();
-	RunOptimization();
+
+	if (!RunOptimization())
+	{
+		return;
+	}
 
 	OptimizationTimeMs = (FPlatformTime::Seconds() - StartTime) * 1000.0;
+	SaveExperimentResult();
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -487,20 +495,20 @@ void ACameraOptimizer::Mutate(FCameraLayout& Layout)
 	Layout.Fitness = -1.f;
 }
 
-void ACameraOptimizer::RunOptimization()
+bool ACameraOptimizer::RunOptimization()
 {
 	if (Population.Num() != PopulationSize || BestLayout.Fitness < 0.f)
 	{
 		UE_LOG(LogTemp, Error,
 			TEXT("A valid starting population is needed."));
-		return;
+		return false;
 	}
 
 	if (GenerationCount < 0 || MutationRate < 0.f || MutationRate > 1.f)
 	{
 		UE_LOG(LogTemp, Error,
 			TEXT("Check generation count and mutation rate."));
-		return;
+		return false;
 	}
 
 	CurrentGeneration = 0;
@@ -530,7 +538,7 @@ void ACameraOptimizer::RunOptimization()
 			{
 				UE_LOG(LogTemp, Error,
 					TEXT("A new layout could not be evaluated."));
-				return;
+				return false;
 			}
 
 			NewPopulation.Add(Child);
@@ -561,4 +569,40 @@ void ACameraOptimizer::RunOptimization()
 		InitialBestFitness,
 		BestLayout.Fitness
 	);
+
+	return true;
+}
+
+void ACameraOptimizer::SaveExperimentResult() const
+{
+	const FString FilePath = FPaths::Combine(
+		FPaths::ProjectSavedDir(), TEXT("CameraExperiments.csv"));
+
+	FString CsvText;
+	if (IFileManager::Get().FileSize(*FilePath) <= 0)
+	{
+		CsvText = TEXT("Crossover,Seed,Cameras,Population,Generations,MutationRate,")
+			TEXT("RouteSamples,VisibleSamples,InitialBestPct,FinalBestPct,")
+			TEXT("ExactEvaluations,TimeMs");
+		CsvText += LINE_TERMINATOR;
+	}
+
+	const FString MethodName = StaticEnum<ECrossoverMethod>()
+		->GetNameStringByValue(static_cast<int64>(CrossoverMethod));
+
+	CsvText += FString::Printf(
+		TEXT("%s,%d,%d,%d,%d,%.4f,%d,%d,%.3f,%.3f,%d,%.3f"),
+		*MethodName, RandomSeed, CameraCount, PopulationSize, CurrentGeneration,
+		MutationRate, Recorder->GetPreviousPointCount(), Recorder->GetVisiblePointCount(),
+		InitialBestFitness, BestLayout.Fitness, ExactEvaluationCount, OptimizationTimeMs);
+	CsvText += LINE_TERMINATOR;
+
+	const bool bSaved = FFileHelper::SaveStringToFile(
+		CsvText, *FilePath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
+		&IFileManager::Get(), FILEWRITE_Append);
+
+	if (!bSaved)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Could not write experiment results to %s"), *FilePath);
+	}
 }

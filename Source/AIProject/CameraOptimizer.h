@@ -124,7 +124,9 @@ protected:
 
 	void Mutate(FCameraLayout& Layout);
 
-	void RunOptimization();
+	bool RunOptimization();
+
+	void SaveExperimentResult() const;
 
 	void CreateInitialPopulation();
 
