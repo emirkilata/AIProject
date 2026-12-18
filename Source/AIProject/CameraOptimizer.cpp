@@ -124,6 +124,7 @@ bool ACameraOptimizer::CollectMountPoints()
 void ACameraOptimizer::CreateCameras()
 {
 	ExactEvaluationCount = 0;
+	TrainingSamples.Reset();
 	OptimizationTimeMs = 0.0;
 
 	if (CameraClass == nullptr)
@@ -208,6 +209,9 @@ void ACameraOptimizer::CreateCameras()
 
 	OptimizationTimeMs = (FPlatformTime::Seconds() - StartTime) * 1000.0;
 	SaveExperimentResult();
+
+	UE_LOG(LogTemp, Display, TEXT("ML samples: %d unique layouts from %d evaluations"),
+		TrainingSamples.Num(), ExactEvaluationCount);
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -262,6 +266,42 @@ void ACameraOptimizer::ApplyLayout(const FCameraLayout& Layout)
 	}
 }
 
+TArray<float> ACameraOptimizer::EncodeLayout(const FCameraLayout& Layout) const
+{
+	const int32 DirectionsPerMount = 3;
+
+	TArray<float> Features;
+	Features.Init(0.f, MountPoints.Num() * DirectionsPerMount);
+
+	for (int32 i = 0; i < Layout.MountIndices.Num(); i++)
+	{
+		const int32 MountIndex = Layout.MountIndices[i];
+		const int32 DirectionIndex = Layout.YawSteps[i] + 1;
+		const int32 FeatureIndex = MountIndex * DirectionsPerMount + DirectionIndex;
+
+		Features[FeatureIndex] = 1.f;
+	}
+
+	return Features;
+}
+
+void ACameraOptimizer::RecordTrainingSample(const FCameraLayout& Layout, float Coverage)
+{
+	TArray<float> Features = EncodeLayout(Layout);
+
+	for (const FCameraTrainingSample& Sample : TrainingSamples)
+	{
+		if (Sample.Features == Features)
+		{
+			return;
+		}
+	}
+
+	FCameraTrainingSample& NewSample = TrainingSamples.AddDefaulted_GetRef();
+	NewSample.Features = MoveTemp(Features);
+	NewSample.TargetCoverage = Coverage / 100.f;
+}
+
 float ACameraOptimizer::EvaluateLayout(const FCameraLayout& Layout)
 {
 	if (Recorder == nullptr)
@@ -277,6 +317,7 @@ float ACameraOptimizer::EvaluateLayout(const FCameraLayout& Layout)
 	if (Coverage >= 0.f)
 	{
 		ExactEvaluationCount++;
+		RecordTrainingSample(Layout, Coverage);
 	}
 
 	return Coverage;

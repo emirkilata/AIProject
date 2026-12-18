@@ -34,6 +34,12 @@ struct FCameraLayout
 	float Fitness = -1.f;
 };
 
+struct FCameraTrainingSample
+{
+	TArray<float> Features;
+	float TargetCoverage = 0.f;
+};
+
 UCLASS()
 class AIPROJECT_API ACameraOptimizer : public AActor
 {
@@ -131,6 +137,11 @@ protected:
 	void CreateInitialPopulation();
 
 	float EvaluateLayout(const FCameraLayout& Layout);
+
+	TArray<float> EncodeLayout(const FCameraLayout& Layout) const;
+
+	TArray<FCameraTrainingSample> TrainingSamples;
+	void RecordTrainingSample(const FCameraLayout& Layout, float Coverage);
 
 	FRandomStream RandomStream;
 
