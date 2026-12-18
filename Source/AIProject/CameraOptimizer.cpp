@@ -13,6 +13,7 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/Crc.h"
 
 // Sets default values
 ACameraOptimizer::ACameraOptimizer()
@@ -125,6 +126,9 @@ void ACameraOptimizer::CreateCameras()
 {
 	ExactEvaluationCount = 0;
 	TrainingSamples.Reset();
+	TrainIndices.Reset();
+	ValidationIndices.Reset();
+	TestIndices.Reset();
 	OptimizationTimeMs = 0.0;
 
 	if (CameraClass == nullptr)
@@ -212,6 +216,9 @@ void ACameraOptimizer::CreateCameras()
 
 	UE_LOG(LogTemp, Display, TEXT("ML samples: %d unique layouts from %d evaluations"),
 		TrainingSamples.Num(), ExactEvaluationCount);
+
+	UE_LOG(LogTemp, Display, TEXT("ML split: train %d, validation %d, test %d"),
+		TrainIndices.Num(), ValidationIndices.Num(), TestIndices.Num());
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -300,6 +307,24 @@ void ACameraOptimizer::RecordTrainingSample(const FCameraLayout& Layout, float C
 	FCameraTrainingSample& NewSample = TrainingSamples.AddDefaulted_GetRef();
 	NewSample.Features = MoveTemp(Features);
 	NewSample.TargetCoverage = Coverage / 100.f;
+
+	const int32 SampleIndex = TrainingSamples.Num() - 1;
+	const int32 ByteCount = NewSample.Features.Num() * sizeof(float);
+	const uint32 LayoutHash = FCrc::MemCrc32(NewSample.Features.GetData(), ByteCount);
+	const uint32 Bucket = LayoutHash % 100;
+
+	if (Bucket < 60)
+	{
+		TrainIndices.Add(SampleIndex);
+	}
+	else if (Bucket < 80)
+	{
+		ValidationIndices.Add(SampleIndex);
+	}
+	else
+	{
+		TestIndices.Add(SampleIndex);
+	}
 }
 
 float ACameraOptimizer::EvaluateLayout(const FCameraLayout& Layout)

@@ -141,6 +141,11 @@ protected:
 	TArray<float> EncodeLayout(const FCameraLayout& Layout) const;
 
 	TArray<FCameraTrainingSample> TrainingSamples;
+
+	TArray<int32> TrainIndices;
+	TArray<int32> ValidationIndices;
+	TArray<int32> TestIndices;
+
 	void RecordTrainingSample(const FCameraLayout& Layout, float Coverage);
 
 	FRandomStream RandomStream;
