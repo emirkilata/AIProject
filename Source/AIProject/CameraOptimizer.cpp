@@ -14,6 +14,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/Crc.h"
+#include "CameraCoverageModel.h"
 
 // Sets default values
 ACameraOptimizer::ACameraOptimizer()
@@ -221,6 +222,24 @@ void ACameraOptimizer::CreateCameras()
 		TrainIndices.Num(), ValidationIndices.Num(), TestIndices.Num());
 
 	EvaluateCoverageBaseline();
+
+	if (!TrainIndices.IsEmpty())
+	{
+		const FCameraTrainingSample& Sample = TrainingSamples[TrainIndices[0]];
+
+		FCameraCoverageModel Model;
+		Model.Initialize(Sample.Features.Num(), 12345);
+
+		const float Before = Model.Predict(Sample.Features);
+
+		Model.TrainOne(Sample.Features, Sample.TargetCoverage, 0.05f);
+
+		const float After = Model.Predict(Sample.Features);
+
+		UE_LOG(LogTemp, Display,
+			TEXT("ML training step: before %.2f%%, after %.2f%%, actual %.2f%%"),
+			Before * 100.f, After * 100.f, Sample.TargetCoverage * 100.f);
+	}
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
