@@ -101,6 +101,10 @@ protected:
 	bool bTrainModelDuringOptimization = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
+		meta = (EditCondition = "bTrainModelDuringOptimization"))
+	bool bUseModelForSelection = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
 		meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float MutationRate = 0.15f;
 
@@ -152,7 +156,7 @@ protected:
 
 	void RecordTrainingSample(const FCameraLayout& Layout, float Coverage);
 
-	void EvaluateCoverageBaseline() const;
+	float EvaluateCoverageBaseline() const;
 
 	FCameraCoverageModel CoverageModel;
 

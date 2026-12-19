@@ -344,12 +344,12 @@ TArray<float> ACameraOptimizer::EncodeLayout(const FCameraLayout& Layout) const
 	return Features;
 }
 
-void ACameraOptimizer::EvaluateCoverageBaseline() const
+float ACameraOptimizer::EvaluateCoverageBaseline() const
 {
 	if (TrainIndices.IsEmpty() || ValidationIndices.IsEmpty())
 	{
 		UE_LOG(LogTemp, Display, TEXT("ML baseline: not enough samples."));
-		return;
+		return -1.f;
 	}
 
 	float TotalCoverage = 0.f;
@@ -372,6 +372,8 @@ void ACameraOptimizer::EvaluateCoverageBaseline() const
 	UE_LOG(LogTemp, Display,
 		TEXT("ML baseline: train mean %.2f%%, validation MAE %.2f pp"),
 		MeanCoverage * 100.f, ValidationMae * 100.f);
+
+	return ValidationMae * 100.f;
 }
 
 void ACameraOptimizer::RecordTrainingSample(const FCameraLayout& Layout, float Coverage)
@@ -665,6 +667,9 @@ bool ACameraOptimizer::RunOptimization()
 	BestFitnessHistory.Empty();
 	BestFitnessHistory.Add(BestLayout.Fitness);
 
+	bool bModelReadyForSelection = false;
+	int32 ModelSelectionCount = 0;
+
 	for (int32 Generation = 1; Generation <= GenerationCount; Generation++)
 	{
 		TArray<FCameraLayout> NewPopulation;
@@ -679,6 +684,26 @@ bool ACameraOptimizer::RunOptimization()
 
 			FCameraLayout Child = Crossover(ParentA, ParentB);
 			Mutate(Child);
+
+			if (bModelReadyForSelection && NewPopulation.Num() % 4 != 0)
+			{
+				float BestPrediction = CoverageModel.Predict(EncodeLayout(Child));
+
+				for (int32 Extra = 0; Extra < 2; Extra++)
+				{
+					FCameraLayout Candidate = Crossover(ParentA, ParentB);
+					Mutate(Candidate);
+
+					const float Prediction = CoverageModel.Predict(EncodeLayout(Candidate));
+					if (Prediction > BestPrediction)
+					{
+						Child = Candidate;
+						BestPrediction = Prediction;
+					}
+				}
+
+				ModelSelectionCount++;
+			}
 
 			Child.Fitness = EvaluateLayout(Child);
 
@@ -708,8 +733,11 @@ bool ACameraOptimizer::RunOptimization()
 				TEXT("ML checkpoint: generation %d, exact evaluations %d, train %d, validation %d"),
 				Generation, ExactEvaluationCount, TrainIndices.Num(), ValidationIndices.Num());
 
-			EvaluateCoverageBaseline();
-			TrainCoverageModel();
+			const float BaselineMae = EvaluateCoverageBaseline();
+			const float ModelMae = TrainCoverageModel();
+
+			bModelReadyForSelection = bUseModelForSelection &&
+				BaselineMae >= 0.f && ModelMae >= 0.f && ModelMae < BaselineMae;
 		}
 
 		UE_LOG(LogTemp, Display,
@@ -728,6 +756,9 @@ bool ACameraOptimizer::RunOptimization()
 		InitialBestFitness,
 		BestLayout.Fitness
 	);
+
+	UE_LOG(LogTemp, Display, TEXT("ML selection: %d children selected using predictions"),
+		ModelSelectionCount);
 
 	return true;
 }
