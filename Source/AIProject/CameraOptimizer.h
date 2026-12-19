@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Math/RandomStream.h"
+#include "CameraCoverageModel.h"
 #include "CameraOptimizer.generated.h"
 
 class ACameraMountPoint;
@@ -149,6 +150,10 @@ protected:
 	void RecordTrainingSample(const FCameraLayout& Layout, float Coverage);
 
 	void EvaluateCoverageBaseline() const;
+
+	FCameraCoverageModel CoverageModel;
+
+	float TrainCoverageModel();
 
 	FRandomStream RandomStream;
 

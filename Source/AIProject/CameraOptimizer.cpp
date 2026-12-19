@@ -222,14 +222,16 @@ void ACameraOptimizer::CreateCameras()
 		TrainIndices.Num(), ValidationIndices.Num(), TestIndices.Num());
 
 	EvaluateCoverageBaseline();
-
-	if (TrainIndices.IsEmpty() || ValidationIndices.IsEmpty())
+	TrainCoverageModel();
+}
+	float ACameraOptimizer::TrainCoverageModel()
 	{
-		return;
-	}
+		if (TrainIndices.IsEmpty() || ValidationIndices.IsEmpty())
+		{
+			return -1.f;
+		}
 
-	FCameraCoverageModel Model;
-	Model.Initialize(TrainingSamples[TrainIndices[0]].Features.Num(), 12345);
+		CoverageModel.Initialize(TrainingSamples[TrainIndices[0]].Features.Num(), 12345);
 
 	const int32 EpochCount = 100;
 	const float LearningRate = 0.05f;
@@ -247,7 +249,7 @@ void ACameraOptimizer::CreateCameras()
 		for (int32 Index : TrainingOrder)
 		{
 			const FCameraTrainingSample& Sample = TrainingSamples[Index];
-			Model.TrainOne(Sample.Features, Sample.TargetCoverage, LearningRate);
+			CoverageModel.TrainOne(Sample.Features, Sample.TargetCoverage, LearningRate);
 		}
 	}
 
@@ -255,7 +257,7 @@ void ACameraOptimizer::CreateCameras()
 	for (int32 Index : ValidationIndices)
 	{
 		const FCameraTrainingSample& Sample = TrainingSamples[Index];
-		const float Prediction = Model.Predict(Sample.Features);
+		const float Prediction = CoverageModel.Predict(Sample.Features);
 		TotalError += FMath::Abs(Prediction - Sample.TargetCoverage);
 	}
 
@@ -264,6 +266,8 @@ void ACameraOptimizer::CreateCameras()
 	UE_LOG(LogTemp, Display,
 		TEXT("ML network: %d epochs, validation MAE %.2f pp"),
 		EpochCount, ValidationMaePp);
+
+	return ValidationMaePp;
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
