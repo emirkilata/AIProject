@@ -219,6 +219,8 @@ void ACameraOptimizer::CreateCameras()
 
 	UE_LOG(LogTemp, Display, TEXT("ML split: train %d, validation %d, test %d"),
 		TrainIndices.Num(), ValidationIndices.Num(), TestIndices.Num());
+
+	EvaluateCoverageBaseline();
 }
 
 FCameraLayout ACameraOptimizer::CreateRandomLayout()
@@ -290,6 +292,36 @@ TArray<float> ACameraOptimizer::EncodeLayout(const FCameraLayout& Layout) const
 	}
 
 	return Features;
+}
+
+void ACameraOptimizer::EvaluateCoverageBaseline() const
+{
+	if (TrainIndices.IsEmpty() || ValidationIndices.IsEmpty())
+	{
+		UE_LOG(LogTemp, Display, TEXT("ML baseline: not enough samples."));
+		return;
+	}
+
+	float TotalCoverage = 0.f;
+	for (int32 Index : TrainIndices)
+	{
+		TotalCoverage += TrainingSamples[Index].TargetCoverage;
+	}
+
+	const float MeanCoverage = TotalCoverage / TrainIndices.Num();
+
+	float TotalError = 0.f;
+	for (int32 Index : ValidationIndices)
+	{
+		const float ActualCoverage = TrainingSamples[Index].TargetCoverage;
+		TotalError += FMath::Abs(MeanCoverage - ActualCoverage);
+	}
+
+	const float ValidationMae = TotalError / ValidationIndices.Num();
+
+	UE_LOG(LogTemp, Display,
+		TEXT("ML baseline: train mean %.2f%%, validation MAE %.2f pp"),
+		MeanCoverage * 100.f, ValidationMae * 100.f);
 }
 
 void ACameraOptimizer::RecordTrainingSample(const FCameraLayout& Layout, float Coverage)

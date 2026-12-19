@@ -148,6 +148,8 @@ protected:
 
 	void RecordTrainingSample(const FCameraLayout& Layout, float Coverage);
 
+	void EvaluateCoverageBaseline() const;
+
 	FRandomStream RandomStream;
 
 	FCameraLayout CreateRandomLayout();
