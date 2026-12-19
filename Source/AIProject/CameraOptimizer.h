@@ -97,6 +97,9 @@ protected:
 		meta = (ClampMin = "0"))
 	int32 GenerationCount = 20;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer")
+	bool bTrainModelDuringOptimization = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
 		meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float MutationRate = 0.15f;

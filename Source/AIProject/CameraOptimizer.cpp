@@ -221,8 +221,11 @@ void ACameraOptimizer::CreateCameras()
 	UE_LOG(LogTemp, Display, TEXT("ML split: train %d, validation %d, test %d"),
 		TrainIndices.Num(), ValidationIndices.Num(), TestIndices.Num());
 
-	EvaluateCoverageBaseline();
-	TrainCoverageModel();
+	if (!bTrainModelDuringOptimization || GenerationCount < 2)
+	{
+		EvaluateCoverageBaseline();
+		TrainCoverageModel();
+	}
 }
 	float ACameraOptimizer::TrainCoverageModel()
 	{
@@ -697,6 +700,17 @@ bool ACameraOptimizer::RunOptimization()
 		Population = NewPopulation;
 		CurrentGeneration = Generation;
 		BestFitnessHistory.Add(BestLayout.Fitness);
+
+		if (bTrainModelDuringOptimization && GenerationCount >= 2 &&
+			Generation == GenerationCount / 2)
+		{
+			UE_LOG(LogTemp, Display,
+				TEXT("ML checkpoint: generation %d, exact evaluations %d, train %d, validation %d"),
+				Generation, ExactEvaluationCount, TrainIndices.Num(), ValidationIndices.Num());
+
+			EvaluateCoverageBaseline();
+			TrainCoverageModel();
+		}
 
 		UE_LOG(LogTemp, Display,
 			TEXT("Generation %d: best %.1f%%"),
