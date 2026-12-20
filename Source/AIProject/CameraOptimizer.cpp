@@ -216,6 +216,11 @@ void ACameraOptimizer::CreateCameras()
 	OptimizationTimeMs = (FPlatformTime::Seconds() - StartTime) * 1000.0;
 	SaveExperimentResult();
 
+	if (bRunExactBenchmark)
+	{
+		RunExactBenchmark();
+	}
+
 	UE_LOG(LogTemp, Display, TEXT("ML samples: %d unique layouts from %d evaluations"),
 		TrainingSamples.Num(), ExactEvaluationCount);
 
@@ -324,6 +329,55 @@ void ACameraOptimizer::ApplyLayout(const FCameraLayout& Layout)
 			Layout.YawSteps[i]
 		);
 	}
+}
+
+int32 ACameraOptimizer::CountVisibleForBenchmark(const FCameraLayout& Layout)
+{
+	ApplyLayout(Layout);
+	Recorder->EvaluatePreviousRoute();
+	return Recorder->GetVisiblePointCount();
+}
+
+void ACameraOptimizer::RunExactBenchmark()
+{
+	if (CameraCount != 3)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Exact benchmark needs 3 cameras."));
+		return;
+	}
+
+	const int32 DirectionsPerMount = 3;
+	const int32 OptionCount = MountPoints.Num() * DirectionsPerMount;
+	int32 TestedLayouts = 0;
+	int32 BestVisible = 0;
+
+	for (int32 A = 0; A < OptionCount; A++)
+	{
+		const int32 MountA = A / DirectionsPerMount;
+
+		for (int32 B = (MountA + 1) * DirectionsPerMount; B < OptionCount; B++)
+		{
+			const int32 MountB = B / DirectionsPerMount;
+
+			for (int32 C = (MountB + 1) * DirectionsPerMount; C < OptionCount; C++)
+			{
+				FCameraLayout Layout;
+				Layout.MountIndices = { MountA, MountB, C / DirectionsPerMount };
+				Layout.YawSteps = { A % 3 - 1, B % 3 - 1, C % 3 - 1 };
+
+				const int32 Visible = CountVisibleForBenchmark(Layout);
+				BestVisible = FMath::Max(BestVisible, Visible);
+				TestedLayouts++;
+			}
+		}
+	}
+
+	const int32 GAVisible = CountVisibleForBenchmark(BestLayout);
+
+	UE_LOG(LogTemp, Display,
+		TEXT("Exact benchmark: %d layouts, optimum %d/%d, GA %d/%d, gap %d points"),
+		TestedLayouts, BestVisible, Recorder->GetPreviousPointCount(),
+		GAVisible, Recorder->GetPreviousPointCount(), BestVisible - GAVisible);
 }
 
 TArray<float> ACameraOptimizer::EncodeLayout(const FCameraLayout& Layout) const

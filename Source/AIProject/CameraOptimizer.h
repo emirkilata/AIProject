@@ -104,6 +104,9 @@ protected:
 		meta = (EditCondition = "bTrainModelDuringOptimization"))
 	bool bUseModelForSelection = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Experiments")
+	bool bRunExactBenchmark = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
 		meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float MutationRate = 0.15f;
@@ -169,6 +172,10 @@ protected:
 	FCameraLayout CreateRandomLayout();
 
 	void ApplyLayout(const FCameraLayout& Layout);
+
+	int32 CountVisibleForBenchmark(const FCameraLayout& Layout);
+
+	void RunExactBenchmark();
 
 	void CreateCameras();
 
