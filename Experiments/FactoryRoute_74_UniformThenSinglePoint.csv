@@ -1,0 +1,7 @@
+Crossover,Seed,Cameras,Population,Generations,MutationRate,RouteSamples,VisibleSamples,InitialBestPct,FinalBestPct,ExactEvaluations,TimeMs,TrainDuringGA,UseModelForSelection,ModelSelections
+UniformThenSinglePoint,12345,3,20,20,0.1500,74,17,21.622,22.973,400,36.942,1,0,0
+UniformThenSinglePoint,12345,3,20,20,0.1500,74,17,21.622,22.973,400,47.320,1,1,150
+UniformThenSinglePoint,42,3,20,20,0.1500,74,17,17.568,22.973,400,37.389,1,0,0
+UniformThenSinglePoint,42,3,20,20,0.1500,74,17,17.568,22.973,400,38.214,1,1,150
+UniformThenSinglePoint,2026,3,20,20,0.1500,74,17,12.162,22.973,400,37.344,1,0,0
+UniformThenSinglePoint,2026,3,20,20,0.1500,74,17,12.162,22.973,400,39.567,1,1,150

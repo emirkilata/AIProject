@@ -114,6 +114,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	int32 ExactEvaluationCount = 0;
 
+	int32 ModelSelectionCount = 0;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	double OptimizationTimeMs = 0.0;
 

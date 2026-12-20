@@ -126,6 +126,7 @@ bool ACameraOptimizer::CollectMountPoints()
 void ACameraOptimizer::CreateCameras()
 {
 	ExactEvaluationCount = 0;
+	ModelSelectionCount = 0;
 	TrainingSamples.Reset();
 	TrainIndices.Reset();
 	ValidationIndices.Reset();
@@ -668,7 +669,6 @@ bool ACameraOptimizer::RunOptimization()
 	BestFitnessHistory.Add(BestLayout.Fitness);
 
 	bool bModelReadyForSelection = false;
-	int32 ModelSelectionCount = 0;
 
 	for (int32 Generation = 1; Generation <= GenerationCount; Generation++)
 	{
@@ -766,14 +766,14 @@ bool ACameraOptimizer::RunOptimization()
 void ACameraOptimizer::SaveExperimentResult() const
 {
 	const FString FilePath = FPaths::Combine(
-		FPaths::ProjectSavedDir(), TEXT("CameraExperiments.csv"));
+		FPaths::ProjectSavedDir(), TEXT("CameraExperiments_ML.csv"));
 
 	FString CsvText;
 	if (IFileManager::Get().FileSize(*FilePath) <= 0)
 	{
 		CsvText = TEXT("Crossover,Seed,Cameras,Population,Generations,MutationRate,")
 			TEXT("RouteSamples,VisibleSamples,InitialBestPct,FinalBestPct,")
-			TEXT("ExactEvaluations,TimeMs");
+			TEXT("ExactEvaluations,TimeMs,TrainDuringGA,UseModelForSelection,ModelSelections");
 		CsvText += LINE_TERMINATOR;
 	}
 
@@ -785,6 +785,11 @@ void ACameraOptimizer::SaveExperimentResult() const
 		*MethodName, RandomSeed, CameraCount, PopulationSize, CurrentGeneration,
 		MutationRate, Recorder->GetPreviousPointCount(), Recorder->GetVisiblePointCount(),
 		InitialBestFitness, BestLayout.Fitness, ExactEvaluationCount, OptimizationTimeMs);
+	CsvText += FString::Printf(
+		TEXT(",%d,%d,%d"),
+		static_cast<int32>(bTrainModelDuringOptimization),
+		static_cast<int32>(bUseModelForSelection),
+		ModelSelectionCount);
 	CsvText += LINE_TERMINATOR;
 
 	const bool bSaved = FFileHelper::SaveStringToFile(
