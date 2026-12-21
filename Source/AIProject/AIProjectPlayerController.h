@@ -48,6 +48,11 @@ protected:
 
 	void StartNextRound();
 
+	UFUNCTION(BlueprintCallable, Category = "Experiments")
+	void RerunSavedRoute();
+
+	void ReloadForRoute(bool bSaveCurrentRoute);
+
 	/** Gameplay initialization */
 	virtual void BeginPlay() override;
 

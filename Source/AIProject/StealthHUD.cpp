@@ -40,6 +40,32 @@ void AStealthHUD::DrawHUD()
     else
     {
         Lines.Add(FString::Printf(
+            TEXT("Current crossover: %s"),
+            *Optimizer->GetCrossoverLabel()
+        ));
+
+        Lines.Add(FString::Printf(
+            TEXT("[1] Next crossover: %s"),
+            *Optimizer->GetCrossoverLabel(true)
+        ));
+
+        Lines.Add(FString::Printf(
+            TEXT("Current ML selection: %s  |  Current seed: %d"),
+            Optimizer->IsModelSelectionEnabled() ? TEXT("On") : TEXT("Off"),
+            Optimizer->GetRandomSeed()
+        ));
+
+        Lines.Add(FString::Printf(
+            TEXT("[2] Next ML selection: %s"),
+            Optimizer->IsModelSelectionEnabled(true) ? TEXT("On") : TEXT("Off")
+        ));
+
+        Lines.Add(FString::Printf(
+            TEXT("[3] Next seed: %d"),
+            Optimizer->GetRandomSeed(true)
+        ));
+
+        Lines.Add(FString::Printf(
             TEXT("Recorded samples: %d"),
             Recorder->GetRecordedPointCount()
         ));
@@ -94,6 +120,11 @@ void AStealthHUD::DrawHUD()
     }
 
     Lines.Add(TEXT("N: Save route and start next round"));
+
+    if (Recorder && Recorder->HasPreviousRoute())
+    {
+        Lines.Add(TEXT("R: Rerun saved route with next settings"));
+    }
 
     float Width = 420.f;
     float LineHeight = 28.f;

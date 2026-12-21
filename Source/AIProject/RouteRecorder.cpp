@@ -170,7 +170,8 @@ void ARouteRecorder::EndPlay(
 {
 	if (bAutoSaveRoute &&
 		(EndPlayReason == EEndPlayReason::EndPlayInEditor ||
-			EndPlayReason == EEndPlayReason::LevelTransition ||
+			(EndPlayReason == EEndPlayReason::LevelTransition &&
+				!bSkipAutoSaveOnLevelTransition) ||
 			EndPlayReason == EEndPlayReason::Quit))
 	{
 		SaveRoute();

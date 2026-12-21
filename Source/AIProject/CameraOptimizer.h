@@ -74,8 +74,12 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer")
 	int32 RandomSeed = 12345;
 
+	int32 NextRandomSeed = 0;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer")
 	ECrossoverMethod CrossoverMethod = ECrossoverMethod::Uniform;
+
+	ECrossoverMethod NextCrossoverMethod = ECrossoverMethod::Uniform;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Optimizer")
 	FCameraLayout CurrentLayout;
@@ -103,6 +107,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Optimizer",
 		meta = (EditCondition = "bTrainModelDuringOptimization"))
 	bool bUseModelForSelection = false;
+
+	bool bNextUseModelForSelection = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Experiments")
 	bool bRunExactBenchmark = false;
@@ -195,6 +201,46 @@ public:
 	float GetBestFitness() const
 	{
 		return BestLayout.Fitness;
+	}
+
+	FString GetCrossoverLabel(bool bForNextRound = false) const
+	{
+		switch (bForNextRound ? NextCrossoverMethod : CrossoverMethod)
+		{
+		case ECrossoverMethod::Uniform:
+			return TEXT("Uniform");
+
+		case ECrossoverMethod::SinglePoint:
+			return TEXT("Single Point");
+
+		case ECrossoverMethod::UniformThenSinglePoint:
+			return TEXT("Uniform Then Single Point");
+
+		default:
+			return TEXT("Unknown");
+		}
+	}
+
+	UFUNCTION(BlueprintCallable, Category = "Experiments")
+	void CycleNextCrossover();
+
+	UFUNCTION(BlueprintCallable, Category = "Experiments")
+	void ToggleNextMLSelection();
+
+	UFUNCTION(BlueprintCallable, Category = "Experiments")
+	void CycleNextSeed();
+
+	int32 GetRandomSeed(bool bForNextRound = false) const
+	{
+		return bForNextRound ? NextRandomSeed : RandomSeed;
+	}
+
+	bool IsModelSelectionEnabled(bool bForNextRound = false) const
+	{
+		const bool bSelectionEnabled =
+			bForNextRound ? bNextUseModelForSelection : bUseModelForSelection;
+
+		return bTrainModelDuringOptimization && bSelectionEnabled;
 	}
 
 };

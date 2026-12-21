@@ -63,6 +63,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Route")
 	bool bAutoSaveRoute = true;
 
+	bool bSkipAutoSaveOnLevelTransition = false;
+
 	float TimeSinceLastSample = 0.f;
 	float RecordingStartTime = 0.f;
 
@@ -74,6 +76,11 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Route")
 	bool SaveRoute();
+
+	void SkipAutoSaveOnLevelTransition()
+	{
+		bSkipAutoSaveOnLevelTransition = true;
+	}
 
 	void LoadRoute();
 

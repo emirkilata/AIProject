@@ -84,37 +84,47 @@ bool AAIProjectPlayerController::ShouldUseTouchControls() const
 
 void AAIProjectPlayerController::StartNextRound()
 {
+	ReloadForRoute(true);
+}
+
+void AAIProjectPlayerController::RerunSavedRoute()
+{
+	ReloadForRoute(false);
+}
+
+void AAIProjectPlayerController::ReloadForRoute(bool bSaveCurrentRoute)
+{
 	if (bStartingNextRound)
 	{
 		return;
 	}
 
 	ARouteRecorder* Recorder = Cast<ARouteRecorder>(
-		UGameplayStatics::GetActorOfClass(
-			this, ARouteRecorder::StaticClass()
-		)
+		UGameplayStatics::GetActorOfClass(this, ARouteRecorder::StaticClass())
 	);
 
-	if (Recorder == nullptr)
+	if (!Recorder)
 	{
-		UE_LOG(LogTemp, Warning,
-			TEXT("No RouteRecorder found."));
+		UE_LOG(LogTemp, Warning, TEXT("No RouteRecorder found."));
 		return;
 	}
 
-	bool bSaved = Recorder->SaveRoute();
-
-	if (!bSaved)
+	if (bSaveCurrentRoute)
 	{
+		if (!Recorder->SaveRoute())
+		{
+			return;
+		}
+	}
+	else if (!Recorder->HasPreviousRoute())
+	{
+		UE_LOG(LogTemp, Display, TEXT("No saved route to rerun. Walk a route and press N first."));
 		return;
 	}
 
+	Recorder->SkipAutoSaveOnLevelTransition();
 	bStartingNextRound = true;
 
-	UE_LOG(LogTemp, Display, TEXT("Starting next round."));
-
-	FString LevelName =
-		UGameplayStatics::GetCurrentLevelName(this, true);
-
+	const FString LevelName = UGameplayStatics::GetCurrentLevelName(this, true);
 	UGameplayStatics::OpenLevel(this, FName(*LevelName));
 }

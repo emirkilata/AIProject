@@ -15,6 +15,8 @@
 #include "Misc/Paths.h"
 #include "Misc/Crc.h"
 #include "CameraCoverageModel.h"
+#include "ExperimentSettingsSubsystem.h"
+#include "Engine/GameInstance.h"
 
 // Sets default values
 ACameraOptimizer::ACameraOptimizer()
@@ -30,6 +32,30 @@ ACameraOptimizer::ACameraOptimizer()
 void ACameraOptimizer::BeginPlay()
 {
 	Super::BeginPlay();
+
+	const auto* Settings =
+		GetGameInstance()->GetSubsystem<UExperimentSettingsSubsystem>();
+
+	if (Settings && Settings->SelectedCrossover.IsSet())
+	{
+		CrossoverMethod = Settings->SelectedCrossover.GetValue();
+	}
+
+	NextCrossoverMethod = CrossoverMethod;
+
+	if (Settings && Settings->SelectedMLSelection.IsSet())
+	{
+		bUseModelForSelection = Settings->SelectedMLSelection.GetValue();
+	}
+
+	bNextUseModelForSelection = bUseModelForSelection;
+
+	if (Settings && Settings->SelectedSeed.IsSet())
+	{
+		RandomSeed = Settings->SelectedSeed.GetValue();
+	}
+
+	NextRandomSeed = RandomSeed;
 
 	bMountPointsReady = CollectMountPoints();
 
@@ -894,4 +920,74 @@ void ACameraOptimizer::SaveExperimentResult() const
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Could not write experiment results to %s"), *FilePath);
 	}
+}
+
+void ACameraOptimizer::CycleNextCrossover()
+{
+	auto* Settings =
+		GetGameInstance()->GetSubsystem<UExperimentSettingsSubsystem>();
+
+	if (!Settings)
+	{
+		return;
+	}
+
+	switch (NextCrossoverMethod)
+	{
+	case ECrossoverMethod::Uniform:
+		NextCrossoverMethod = ECrossoverMethod::SinglePoint;
+		break;
+
+	case ECrossoverMethod::SinglePoint:
+		NextCrossoverMethod = ECrossoverMethod::UniformThenSinglePoint;
+		break;
+
+	case ECrossoverMethod::UniformThenSinglePoint:
+		NextCrossoverMethod = ECrossoverMethod::Uniform;
+		break;
+	}
+
+	Settings->SelectedCrossover = NextCrossoverMethod;
+}
+
+void ACameraOptimizer::ToggleNextMLSelection()
+{
+	auto* Settings =
+		GetGameInstance()->GetSubsystem<UExperimentSettingsSubsystem>();
+
+	if (!Settings || !bTrainModelDuringOptimization)
+	{
+		return;
+	}
+
+	bNextUseModelForSelection = !bNextUseModelForSelection;
+	Settings->SelectedMLSelection = bNextUseModelForSelection;
+}
+
+void ACameraOptimizer::CycleNextSeed()
+{
+	auto* Settings =
+		GetGameInstance()->GetSubsystem<UExperimentSettingsSubsystem>();
+
+	if (!Settings)
+	{
+		return;
+	}
+
+	switch (NextRandomSeed)
+	{
+	case 42:
+		NextRandomSeed = 12345;
+		break;
+
+	case 12345:
+		NextRandomSeed = 2026;
+		break;
+
+	default:
+		NextRandomSeed = 42;
+		break;
+	}
+
+	Settings->SelectedSeed = NextRandomSeed;
 }
