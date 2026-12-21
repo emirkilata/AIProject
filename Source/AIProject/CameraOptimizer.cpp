@@ -431,6 +431,41 @@ float ACameraOptimizer::EvaluateCoverageBaseline() const
 	return ValidationMae * 100.f;
 }
 
+void ACameraOptimizer::LogModelTestError() const
+{
+	if (TrainIndices.IsEmpty() || TestIndices.IsEmpty())
+	{
+		UE_LOG(LogTemp, Display, TEXT("ML test: not enough samples."));
+		return;
+	}
+
+	float TotalCoverage = 0.f;
+	for (int32 Index : TrainIndices)
+	{
+		TotalCoverage += TrainingSamples[Index].TargetCoverage;
+	}
+	const float TrainMean = TotalCoverage / TrainIndices.Num();
+
+	float BaselineError = 0.f;
+	float ModelError = 0.f;
+
+	for (int32 Index : TestIndices)
+	{
+		const FCameraTrainingSample& Sample = TrainingSamples[Index];
+		const float Prediction = CoverageModel.Predict(Sample.Features);
+
+		BaselineError += FMath::Abs(TrainMean - Sample.TargetCoverage);
+		ModelError += FMath::Abs(Prediction - Sample.TargetCoverage);
+	}
+
+	const float BaselineMaePp = 100.f * BaselineError / TestIndices.Num();
+	const float ModelMaePp = 100.f * ModelError / TestIndices.Num();
+
+	UE_LOG(LogTemp, Display,
+		TEXT("ML test: %d layouts, baseline MAE %.2f pp, network MAE %.2f pp"),
+		TestIndices.Num(), BaselineMaePp, ModelMaePp);
+}
+
 void ACameraOptimizer::RecordTrainingSample(const FCameraLayout& Layout, float Coverage)
 {
 	TArray<float> Features = EncodeLayout(Layout);
@@ -789,6 +824,11 @@ bool ACameraOptimizer::RunOptimization()
 
 			const float BaselineMae = EvaluateCoverageBaseline();
 			const float ModelMae = TrainCoverageModel();
+
+			if (ModelMae >= 0.f)
+			{
+				LogModelTestError();
+			}
 
 			bModelReadyForSelection = bUseModelForSelection &&
 				BaselineMae >= 0.f && ModelMae >= 0.f && ModelMae < BaselineMae;

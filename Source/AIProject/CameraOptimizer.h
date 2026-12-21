@@ -163,6 +163,8 @@ protected:
 
 	float EvaluateCoverageBaseline() const;
 
+	void LogModelTestError() const;
+
 	FCameraCoverageModel CoverageModel;
 
 	float TrainCoverageModel();
